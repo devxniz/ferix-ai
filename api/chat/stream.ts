@@ -1,3 +1,4 @@
+
 export const config = {
   runtime: "edge",
 };
@@ -67,33 +68,36 @@ export default async function handler(req: Request) {
 
   try {
     const body = await req.json();
-    const message = (body.message || "").trim();
+    const message = typeof body.message === "string" ? body.message.trim() : "";
     const attachment = body.attachment || null;
     const history = Array.isArray(body.history) ? body.history : [];
 
-    // 1. Instant 0ms reply for custom Easter eggs & aura comebacks
     if (!attachment) {
       const instantReply = getInstantCustomReply(message);
       if (instantReply) {
-        return sseResponse([{ type: "delta", text: instantReply }, { type: "done" }]);
+        return sseResponse([
+          { type: "delta", text: instantReply },
+          { type: "done" },
+        ]);
       }
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
-      return sseResponse([
-        {
-          type: "error",
-          error: "GEMINI_API_KEY is missing in Vercel Environment Variables.",
-          message: "GEMINI_API_KEY is missing in Vercel Environment Variables.",
-        },
-      ]);
+      return sseResponse([{
+        type: "error",
+        error: "GEMINI_API_KEY is missing in Vercel Environment Variables.",
+        message: "GEMINI_API_KEY is missing in Vercel Environment Variables.",
+      }]);
     }
 
     const formattedHistory = history
       .filter(
         (t: { role?: string; text?: string }) =>
-          t && (t.role === "user" || t.role === "model") && typeof t.text === "string" && t.text.trim()
+          t &&
+          (t.role === "user" || t.role === "model") &&
+          typeof t.text === "string" &&
+          t.text.trim()
       )
       .slice(-6)
       .map((t: { role: "user" | "model"; text: string }) => ({
@@ -103,21 +107,32 @@ export default async function handler(req: Request) {
 
     const userParts = attachment
       ? [
-          { inlineData: { mimeType: attachment.mimeType, data: attachment.data } },
-          { text: message || "Please analyze this image and explain what you see." },
+          {
+            inlineData: {
+              mimeType: attachment.mimeType,
+              data: attachment.data,
+            },
+          },
+          {
+            text: message || "Please analyze this image and explain what you see.",
+          },
         ]
       : [{ text: message }];
 
-    const contents = [...formattedHistory, { role: "user", parts: userParts }];
+    const contents = [
+      ...formattedHistory,
+      { role: "user", parts: userParts },
+    ];
 
-    // 2. Direct REST call to Gemini 3.8 Flash
+    // Correct Gemini API endpoint
     const geminiRes = await fetch(
-      `https://googleapis.com{encodeURIComponent(
-        apiKey
-      )}`,
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
       {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": apiKey,
+        },
         body: JSON.stringify({
           systemInstruction: {
             parts: [{ text: FERIX_SYSTEM_INSTRUCTION }],
@@ -134,21 +149,38 @@ export default async function handler(req: Request) {
 
     if (!geminiRes.ok) {
       const errMsg =
-        data?.error?.message || `Gemini API returned HTTP ${geminiRes.status}`;
-      return sseResponse([{ type: "error", error: errMsg, message: errMsg }]);
+        data?.error?.message ||
+        `Gemini API returned HTTP ${geminiRes.status}`;
+
+      return sseResponse([{
+        type: "error",
+        error: errMsg,
+        message: errMsg,
+      }]);
     }
 
-    const firstCandidate = Array.isArray(data?.candidates) ? data.candidates[0] : null;
-    const parts = Array.isArray(firstCandidate?.content?.parts) ? firstCandidate.content.parts : [];
+    const firstCandidate = Array.isArray(data?.candidates)
+      ? data.candidates[0]
+      : null;
+
+    const parts = Array.isArray(firstCandidate?.content?.parts)
+      ? firstCandidate.content.parts
+      : [];
+
     const replyText =
       parts
         .map((p: { text?: string }) => p.text || "")
         .join("")
         .trim() || "Done.";
 
-    return sseResponse([{ type: "delta", text: replyText }, { type: "done" }]);
+    return sseResponse([
+      { type: "delta", text: replyText },
+      { type: "done" },
+    ]);
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    return sseResponse([{ type: "error", error: msg, message: msg }]);
+    return sseResponse([
+      { type: "error", error: msg, message: msg },
+    ]);
   }
 }
