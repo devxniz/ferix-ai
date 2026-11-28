@@ -1,3 +1,4 @@
+
 import {
   useEffect,
   useRef,
@@ -314,7 +315,7 @@ export function ChatWorkspace({
     const timeoutId = window.setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 15000);
+    }, 60000);
 
     let accumulated = "";
     let collectedSources: GroundingSource[] = [];
@@ -499,7 +500,7 @@ export function ChatWorkspace({
               ? {
                   ...m,
                   error:
-                    "Request timed out after 15 seconds. Please check your Gemini API connection and try again.",
+                    "Request timed out after 60 seconds. Please check your Gemini API connection and try again.",
                 }
               : m
           ),
@@ -645,15 +646,12 @@ export function ChatWorkspace({
 
   return (
     <div className="relative flex h-screen w-full flex-col overflow-hidden text-slate-100">
-      {/* Pure CSS blue-flame waves + rising cyan ember dots at z-index: 1 above #03060c body */}
       <BlueFlameBackdrop variant="chat" />
 
-      {/* Ultra-Clean Chat UI Layer at z-index: 10 */}
       <div
         style={{ zIndex: 10 }}
         className="relative flex min-h-0 flex-1 flex-col"
       >
-        {/* Clean Top Bar with Back button & subtle sound mute toggle (no heavy blur) */}
         <header className="flex items-center justify-between border-b border-[#00f0ff]/15 bg-[#03060c]/92 px-4 py-3.5 sm:px-8">
           <div className="flex items-center gap-2 shrink-0">
             <button
@@ -693,7 +691,6 @@ export function ChatWorkspace({
           </div>
         </header>
 
-        {/* Message Conversation Area */}
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
           <div className="mx-auto flex min-h-full max-w-3xl flex-col">
             {activeConversation.messages.length === 0 ? (
@@ -737,12 +734,10 @@ export function ChatWorkspace({
 
                   return (
                     <div key={msg.id} className="flex items-start gap-3.5">
-                      {/* Glowing Phoenix Avatar */}
                       <div className="mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#00f0ff]/35 bg-[#0a1220]/80 shadow-[0_0_18px_rgba(0,240,255,0.2)]">
                         <PhoenixLogo size="sm" showAmbient={false} />
                       </div>
 
-                      {/* Semi-transparent Dark-Glass Ferix AI Reply Card */}
                       <div className="ferix-chat-bubble min-w-0 flex-1 rounded-2xl rounded-tl-md p-5">
                         <div className="mb-3 flex items-center gap-2 border-b border-[#00f0ff]/15 pb-2.5">
                           <span className="bg-gradient-to-r from-white to-[#00f0ff] bg-clip-text font-[family-name:var(--font-display)] text-xs font-semibold text-transparent">
@@ -878,7 +873,6 @@ export function ChatWorkspace({
           </div>
         </main>
 
-        {/* Single Sleek Text Input Bar with + Attachment & Send Button */}
         <footer className="px-4 pt-2 pb-5 sm:px-8">
           <form onSubmit={handleSubmit} className="mx-auto max-w-3xl">
             <input
